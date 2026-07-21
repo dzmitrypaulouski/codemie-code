@@ -20,10 +20,14 @@ export function getClaudeDesktopBaseDir(): string {
   );
 }
 
-export function getClaudeDesktopLocalSessionsRoot(): string {
-  return join(getClaudeDesktopBaseDir(), 'local-agent-mode-sessions');
+export function getClaudeDesktopLocalSessionsRoot(
+  baseDir: string = getClaudeDesktopBaseDir(),
+): string {
+  return join(baseDir, 'local-agent-mode-sessions');
 }
 
-export function getClaudeDesktopCodeSessionsRoot(): string {
-  return join(getClaudeDesktopBaseDir(), 'claude-code-sessions');
+export function getClaudeDesktopCodeSessionsRoot(
+  baseDir: string = getClaudeDesktopBaseDir(),
+): string {
+  return join(baseDir, 'claude-code-sessions');
 }
