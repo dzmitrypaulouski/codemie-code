@@ -21,9 +21,12 @@ interface DesktopMetadata {
   isArchived?: boolean;
 }
 
-async function loadCompanionMetadata(metadataPath: string): Promise<DesktopMetadata | null> {
-  const localRoot = getClaudeDesktopLocalSessionsRoot();
-  const codeRoot = getClaudeDesktopCodeSessionsRoot();
+async function loadCompanionMetadata(
+  metadataPath: string,
+  baseDir?: string
+): Promise<DesktopMetadata | null> {
+  const localRoot = getClaudeDesktopLocalSessionsRoot(baseDir);
+  const codeRoot = getClaudeDesktopCodeSessionsRoot(baseDir);
   const companionPath = metadataPath.startsWith(localRoot)
     ? metadataPath.replace(localRoot, codeRoot)
     : metadataPath;
@@ -111,10 +114,11 @@ async function walk(root: string): Promise<string[]> {
 }
 
 export async function discoverClaudeDesktopSessions(
-  sinceMs: number
+  sinceMs: number,
+  baseDir?: string
 ): Promise<LocalTelemetryDiscoveredSession[]> {
-  const localRoot = getClaudeDesktopLocalSessionsRoot();
-  const codeRoot = getClaudeDesktopCodeSessionsRoot();
+  const localRoot = getClaudeDesktopLocalSessionsRoot(baseDir);
+  const codeRoot = getClaudeDesktopCodeSessionsRoot(baseDir);
   const metadataFiles = [
     ...(existsSync(localRoot) ? await walk(localRoot) : []),
     ...(existsSync(codeRoot) ? await walk(codeRoot) : [])
@@ -125,7 +129,7 @@ export async function discoverClaudeDesktopSessions(
   for (const metadataPath of metadataFiles) {
     try {
       const metadata = JSON.parse(await readFile(metadataPath, 'utf-8')) as DesktopMetadata;
-      const companionMetadata = await loadCompanionMetadata(metadataPath);
+      const companionMetadata = await loadCompanionMetadata(metadataPath, baseDir);
       const transcriptDir = metadataPath.replace(/\.json$/, '');
       const auditTranscriptPath = join(transcriptDir, 'audit.jsonl');
       const claudeTranscriptPath = await resolveClaudeTranscriptPath({
