@@ -522,3 +522,25 @@ export async function loadNativeSessions(
   }
   return out;
 }
+
+/**
+ * Drop desktop sessions whose transcript real-path collides with a plain-native session's
+ * agentSessionFile. Desktop discovery can resolve a transcript to the same
+ * ~/.claude/projects/<slug>/<cliSessionId>.jsonl the plain `claude` discovery finds; without this
+ * they would be counted twice. audit.jsonl transcripts never collide.
+ */
+export function dedupeDesktopAgainstNative(
+  natives: RawSessionData[],
+  desktop: RawSessionData[],
+  realPath: (p: string) => string,
+): RawSessionData[] {
+  const nativePaths = new Set(
+    natives
+      .map((s) => s.agentSessionFile)
+      .filter((f): f is string => !!f)
+      .map(realPath),
+  );
+  return desktop.filter(
+    (s) => !s.agentSessionFile || !nativePaths.has(realPath(s.agentSessionFile)),
+  );
+}
