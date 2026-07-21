@@ -1,0 +1,21 @@
+{
+  "gate_id": "code-review.final",
+  "decision": "approve",
+  "confidence": "medium",
+  "rationale": "Three lenses ran fully (blind, edge-case, acceptance) over a modestly-sized diff (~5 source files + 4 test files). All 6 acceptance criteria pass (AC-2 partial is cosmetic only). No blocking findings survived triage: 15 raw findings normalized to 0 patch / 0 decision_needed. 11 dismissed as false positives or non-defects (notably the acceptance lens 'double-count of native sessions' — empirically refuted: sessions-source pushes the single merged=[allNatives,...desktop] array exactly once, verified end-to-end at 125 rawSessions with correct counts; the blind '!raw.startEvent skip' and 'dedup keeps falsy agentSessionFile' — synthesizeRawSession always sets startEvent and desktop sessions always carry a transcriptPath, so neither branch fires; sinceMs=0-vs-windowDays and createdAt=0 concerns are semantically equivalent all-time windows). 4 deferred, non-blocking, recorded for awareness: (1) cost-enricher prices claude-desktop via ClaudeSessionAdapter on audit.jsonl — PRE-EXISTING, unchanged by this diff, covered by usage-readers.test.ts, and cost rendered correctly in the built-dist smoke; (2) ownership-marker scan logic is duplicated between desktop-loader.scanOwnershipMarker and native-loader.hasOwnershipMarker — a maintainability defer, behavior correct; (3) the 4KB/10-line bounded ownership scan mirrors native-loader's intentional perf bound (marker is written as the first transcript line); (4) minor realPath wrapper duplication in sessions-source. Confidence is medium (not high) to surface the deferred Cowork cost-path concern for human awareness and the AC-2 partial. Diff was fully reviewable (not oversized); no lens failed.",
+  "risk_flags": [],
+  "business_review": [
+    { "criterion": "AC-1: Native Cowork sessions (local-agent-mode-sessions/) discovered and surfaced in analytics", "status": "pass", "notes": "desktop-loader.loadDesktopSessions discovers via reused discoverClaudeDesktopSessions; smoke verified 1 native-external Cowork session at the data layer." },
+    { "criterion": "AC-2: Desktop-launched claude-code-sessions/ discovered", "status": "partial", "notes": "Discovery wired via the same reused telemetry root helpers; lens flagged only a cosmetic label concern (report renders a display label, not the raw agent key). No functional gap." },
+    { "criterion": "AC-3: Archived sessions included (no isArchived filter)", "status": "pass", "notes": "No archive filtering applied in desktop-loader; matches spec Decision 2." },
+    { "criterion": "AC-4: Desktop sessions tagged native-external, visible only with --include-external", "status": "pass", "notes": "loadDesktopSessions sets provider='native-external' when no ownership marker; sessions-source gate filters unless includeExternal. Smoke: 0 without / 1 with the flag." },
+    { "criterion": "AC-5: analytics-local base-dir resolver; proxy path helpers untouched", "status": "pass", "notes": "resolveDesktopBaseDir added under analytics/desktop/; telemetry path helpers only gained a backward-compatible optional baseDir param." },
+    { "criterion": "AC-6: realpath dedup vs plain-native (no double counting)", "status": "pass", "notes": "dedupeDesktopAgainstNative drops desktop transcripts whose realpath collides with a plain-native agentSessionFile; unit-tested; audit.jsonl transcripts never collide." }
+  ],
+  "standards_review": [
+    { "check": "code-quality (.ai-run/guides/standards/code-quality.md)", "status": "pass", "notes": "ES modules, .js import extensions, explicit return types, no any; npx eslint on the 5 touched source files reported no issues. Pre-existing repo lint errors are in untouched .mjs/.cjs scripts." },
+    { "check": "security (bounded reads / path handling)", "status": "pass", "notes": "Ownership scan is bounded (4KB/first-10-lines), fds closed in finally, realpathSync wrapped in try/catch, no secrets logged, no injection surface." },
+    { "check": "git-workflow (.ai-run/guides/standards/git-workflow.md)", "status": "na", "notes": "No commits created yet — git operations deferred to explicit user request per project policy; commit-message format cannot be evaluated at this stage." }
+  ],
+  "findings": []
+}

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "task": "Wire native Claude Desktop (Cowork / local-agent-mode) sessions into codemie analytics native discovery so they appear in --report --include-external without using the CodeMie proxy.",
+  "generated": "2026-07-21T00:00:00Z",
+  "dimensions": {
+    "component_scope":      { "score": 3, "label": "M" },
+    "requirements_clarity": { "score": 3, "label": "M" },
+    "technical_risk":       { "score": 3, "label": "M" },
+    "file_change_estimate": { "score": 2, "label": "S" },
+    "dependencies":         { "score": 1, "label": "XS" },
+    "affected_layers":      { "score": 3, "label": "M" }
+  },
+  "total": 15,
+  "size": "M",
+  "routing": "brainstorming",
+  "key_reasoning": [
+    {
+      "dimension": "component_scope",
+      "reason": "native-loader.ts and sessions-source.ts are the only sources modified; a new thin desktop-loader adapter is needed; downstream cost-enricher and aggregator already support agentName claude-desktop and require no changes — 3 components across CLI and Service layers"
+    },
+    {
+      "dimension": "requirements_clarity",
+      "reason": "core wiring path is clear but several open questions require brainstorm alignment before implementation: Claude Chat (IndexedDB) in/out of scope, Claude-3p vs Claude dir name, archived-session inclusion, window-filter-to-sinceMs mapping semantics"
+    },
+    {
+      "dimension": "technical_risk",
+      "reason": "loadNativeSessions is a near-exact template; main risks are realpath-based dedup across desktop + plain claude lists to prevent double counting, Linux platform safety (must swallow ConfigurationError from getClaudeDesktopBaseDir), and correct window filter mapping — well-defined but require careful edge case handling"
+    }
+  ],
+  "red_flags_applied": [],
+  "split_recommendation": null
+}
