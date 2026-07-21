@@ -12,9 +12,15 @@ vi.mock('../../data-loader.js', () => ({
 }));
 
 const mockLoadNativeSessions = vi.fn();
+const mockLoadDesktopSessions = vi.fn();
 
 vi.mock('../../native-loader.js', () => ({
-  loadNativeSessions: mockLoadNativeSessions
+  loadNativeSessions: mockLoadNativeSessions,
+  dedupeDesktopAgainstNative: (_natives: RawSessionData[], desktop: RawSessionData[]) => desktop
+}));
+
+vi.mock('../../desktop/desktop-loader.js', () => ({
+  loadDesktopSessions: mockLoadDesktopSessions
 }));
 
 function makeSession(sessionId: string, provider: string): RawSessionData {
@@ -38,6 +44,7 @@ describe('SessionsSource', () => {
     mockLoadSessions.mockReturnValue([]);
     mockSessionMatchesFilter.mockReturnValue(true);
     mockLoadNativeSessions.mockResolvedValue([]);
+    mockLoadDesktopSessions.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -102,5 +109,23 @@ describe('SessionsSource', () => {
     const result = await source.load({ filter: {} });
 
     expect(result.rawSessions.map((s) => s.sessionId)).toEqual(['tracked-1']);
+  });
+
+  it('excludes native-external desktop sessions without includeExternal', async () => {
+    mockLoadDesktopSessions.mockResolvedValue([makeSession('d1', 'native-external')]);
+
+    const { SessionsSource } = await import('../sessions-source.js');
+    const result = await new SessionsSource().load({ filter: {} });
+
+    expect(result.rawSessions.some((s) => s.sessionId === 'd1')).toBe(false);
+  });
+
+  it('includes desktop sessions with includeExternal', async () => {
+    mockLoadDesktopSessions.mockResolvedValue([makeSession('d1', 'native-external')]);
+
+    const { SessionsSource } = await import('../sessions-source.js');
+    const result = await new SessionsSource().load({ filter: {}, includeExternal: true });
+
+    expect(result.rawSessions.some((s) => s.sessionId === 'd1')).toBe(true);
   });
 });
